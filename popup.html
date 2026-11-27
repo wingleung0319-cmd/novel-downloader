@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+:root{--ink:#1a1611;--muted:#8a7f6e;--paper:#fdfaf3;--card:#ffffff;--line:#eee6d6;--accent:#b45309;--accent2:#f59e0b;--green:#15803d;--red:#dc2626}
+body{width:400px;margin:0;font-family:"PingFang HK","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);padding:0}
+.top{background:linear-gradient(135deg,#1c1917 0%,#44403c 55%,#b45309 100%);color:#fff;padding:18px 18px 16px;position:relative;overflow:hidden}
+.top:before{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;background:radial-gradient(circle,rgba(255,255,255,.25),transparent 70%);border-radius:50%}
+.top h1{font-size:19px;margin:0;line-height:1.2;letter-spacing:.5px}
+.top h1 span{font-weight:300;opacity:.9}
+.top .sub{font-size:12px;opacity:.85;margin-top:6px;line-height:1.5}
+.badge{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);padding:3px 8px;border-radius:999px;font-size:11px;margin-top:10px}
+.badge b{background:#fbbf24;color:#111;padding:1px 6px;border-radius:999px}
+.body{padding:14px 16px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.04)}
+.card + .card{margin-top:12px}
+label{font-size:12px;font-weight:700;letter-spacing:.5px;color:#57534e;display:block;margin:12px 0 6px}
+.card label:first-child{margin-top:0}
+input[type=text]{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:13px;background:#fffdf8;outline:none;transition:.15s}
+input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,83,9,.12)}
+select{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:13px;background:#fffdf8;appearance:none;cursor:pointer}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.seg{display:flex;background:#f5f0e6;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;padding:8px 4px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;color:#78716c}
+.seg button.active{background:#1c1917;color:#fff}
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px}
+.preview{font-size:12px;line-height:1.8;background:#fdfaf3;border:1px dashed #e7ddd0;border-radius:12px;padding:10px 12px;max-height:120px;overflow:auto;white-space:pre-wrap;color:#44403c}
+#progress{height:8px;background:#f5f0e6;border-radius:999px;overflow:hidden;margin-top:12px;display:none}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#b45309);transition:width .25s;border-radius:999px}
+#status{font-size:12.5px;color:#44403c;margin-top:10px;white-space:pre-line;line-height:1.6;min-height:38px;background:#f8f5ee;border-radius:12px;padding:10px 12px}
+#status:empty{display:none}
+#download{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#111827,#b45309);color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;cursor:pointer;margin-top:14px;box-shadow:0 6px 18px rgba(180,83,9,.25)}
+#download:hover{transform:translateY(-1px)} #download:disabled{opacity:.5;transform:none}
+#detect{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#44403c;font-size:13px;font-weight:600;cursor:pointer;margin-top:8px}
+#detect:hover{background:#fdfaf3}
+#debug{font-size:11px;line-height:1.6;background:#1c1917;color:#d6d3d1;border-radius:12px;padding:10px 12px;max-height:110px;overflow:auto;white-space:pre-wrap;font-family:ui-monospace,monospace}
+.foot{font-size:11px;color:#a8a29e;line-height:1.7;text-align:center;margin-top:12px}
+.pill{display:inline-block;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+</style></head><body>
+<div class="top">
+<h1>📖 網頁小說<br><span>下載器 · Novel Downloader</span></h1>
+<div class="sub">支援 52shuku / 8book / ttkan。在目錄頁或任意章節頁開啟，即可下載整本小說。</div>
+<div class="badge"><b>V1.4.4</b> 繁簡 1309 字 · 詞組先轉 · 像 Word 一樣</div>
+</div>
+<div class="body">
+<div class="card">
+<label>📚 書名 <span class="pill">自動偵測</span></label><input id="title" type="text" placeholder="例如：我靠進化面板肝成天災">
+<label>✍️ 作者</label><input id="author" type="text" placeholder="自動偵測">
+<div class="row"><div><label>📑 章節範圍</label><select id="range"><option value="all">全部章節</option><option value="first100">前 100 章</option><option value="custom">自訂範圍</option></select></div>
+<div><label>🔤 簡繁轉換</label><select id="convert"><option value="none">不轉換</option><option value="s2t">簡 → 繁（台灣）</option><option value="s2hk">簡 → 繁（香港）</option><option value="t2s">繁 → 簡</option></select></div></div>
+<div id="customRange" style="display:none" class="row"><div><label>從第</label><input id="from" type="text" value="1"></div><div><label>到第</label><input id="to" type="text" value="100"></div></div>
+<div class="hint">小提示：先選台灣 / 香港，再按下載。頭髮 / 乾淨 / 皇后 / 後來 會自動分開轉。</div>
+</div>
+<div class="card">
+<label>👀 清洗預覽 <span style="font-weight:400;color:#a8a29e">（第 1 章）</span></label><div id="preview" class="preview">正在偵測本頁...</div>
+<div id="progress"><div id="bar"></div></div><div id="status"></div>
+<button id="download">⬇ 下載 TXT</button>
+<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6;color:#92400e;margin-top:8px">⚠️ 8book / binaccount 專用：不要按「下載 TXT」。直接看網頁右下角，有一個黑色浮動按鈕「抓本章追加」，點章節後按它就好，不用再開 Extension 小視窗。（會跳轉去稅務頁）。請用下面手動模式：你在 8book 點章節 → 等小說出現 → 按「抓本章追加」，一章一章存。</div>
+<button id="manualGrab" style="width:100%;padding:11px;border:0;border-radius:12px;background:linear-gradient(135deg,#111827,#b45309);color:#fff;font-size:13px;font-weight:800;cursor:pointer;margin-top:8px">➕ 抓本章追加</button>
+<button id="manualFinish" style="width:100%;padding:10px;border:1px solid #b45309;border-radius:12px;background:#fff;color:#92400e;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px">✅ 完成並下載 TXT</button>
+<button id="manualReset" style="width:100%;padding:8px;border:0;background:transparent;color:#a8a29e;font-size:11px;cursor:pointer">清空手動進度</button>
+<button id="grabCurrent" style="width:100%;padding:10px;border:1px solid #b45309;border-radius:12px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px">📄 抓本頁（你看得到小說的那一頁）</button>
+<button id="detect">🔄 重新偵測本頁</button>
+</div>
+<div class="card">
+<label>🐞 Debug Log <span style="font-weight:400;color:#a8a29e">（出問題時截圖給我）</span></label><div id="debug" class="preview" style="font-family:ui-monospace,monospace">等待操作...</div>
+</div>
+<div class="foot">僅供個人學習 / 已授權內容使用 · 併發 3 · 自動重試 3 次<br>52shuku 已內置規則，其他站用通用解析</div>
+</div>
+<script src="converter.js"></script><script src="popup.js"></script></body></html>
