@@ -37,55 +37,6 @@ function extractDivBalanced(html, id){
   return html.slice(start); // 沒找到結尾就取到尾
 }
 
-function stripAdContainers(h){
-  // V1.25 8book: 先把廣告容器整塊拔掉，再抓正文（廣告就塞在 #content 裡面）
-  let t = h || '';
-  // 移除 script / style / iframe / ins / 廣告標籤
-  t = t.replace(/<script[\s\S]*?<\/script>/gi,'');
-  t = t.replace(/<style[\s\S]*?<\/style>/gi,'');
-  t = t.replace(/<iframe[\s\S]*?<\/iframe>/gi,'');
-  t = t.replace(/<ins[\s\S]*?<\/ins>/gi,'');
-  // 移除 class/id 含 ad / gg / banner / 推廣 的 div（平衡括號）
-  t = t.replace(/<div[^>]*(?:id|class)=["'][^"']*(?:\bad\b|advert|banner|gg_|google-ad|promotion|tuijian|recommend)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,'');
-  // 移除 8book 常見廣告區塊：含「無限小說 / 8book / 請記住本站 / 加入收藏」的大段落
-  // 這裡不直接刪文字，留給 cleaner 做行級過濾
-  return t;
-}
-function extractContent8book(html){
-  let h = stripAdContainers(html||'');
-  // V1.26: 8book 廣告和正文混在同一個 div，div 法必死。改用 <p> 段落法：
-  // 只留「像小說的段落」：長 >30 字、中文佔比高、無連結、無廣告關鍵字
-  let adRe = /8book|無限小說|无限小说|請記住|请记住|本站|加入收藏|投推薦|投推荐|廣告|广告|推薦本書|推荐本书|收藏本書|收藏本书|最新章節|最新章节|上一章|下一章|返回目錄|返回目录|本書來自|本书来自|轉載|转载|www\.|\.com|點擊|点击|下載|下载|APP|微信|公眾號|公众号|關注|关注|加入書架|加入书架|打賞|打赏|月票|推薦票|推荐票/i;
-  let paras = [];
-  let pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
-  let m;
-  while((m = pRe.exec(h)) !== null){
-    let raw = m[1]||'';
-    // 段落裡有連結太多 = 導航/廣告，跳過
-    let linkLen = (raw.match(/<a[^>]*>/gi)||[]).length;
-    if(linkLen>=2) continue;
-    let t = stripTags(raw).trim();
-    if(t.length<30) continue;
-    if(adRe.test(t)) continue;
-    // 中文佔比
-    let cn = (t.match(/[\u4e00-\u9fff]/g)||[]).length;
-    if(cn < t.length*0.6) continue;
-    paras.push(t);
-  }
-  log('extractContent8book p-paras='+paras.length+' totalLen='+paras.join('').length);
-  if(paras.length>=3 && paras.join('').length>500){
-    return paras.join('\n\n');
-  }
-  // 退回：容器法
-  let ids = ['content','chaptercontent','BookText','book_con','read-content','novel-content','chapter-content','txt'];
-  for(let id of ids){
-    let inner = extractDivBalanced(h, id);
-    if(inner && stripTags(inner).trim().length>500) return stripTags(inner);
-  }
-  let mm = h.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
-  if(mm && stripTags(mm[1]).trim().length>500) return stripTags(mm[1]);
-  return null;
-}
 function extractContent(html, site){
   // V1.8: 在 HTML 層就切掉「開始閱讀」之前的所有頁頭/廣告/導航
   // 匹配所有混寫：开始阅读 / 開始閱讀 / 開始阅读 / 开始閱讀
@@ -103,16 +54,7 @@ function extractContent(html, site){
   } else {
     log('CUT_BEFORE not found in HTML');
   }
-  // V1.25: 8book 專用分支
-  if(/8book\.com/i.test(site||'') || /8book\.com/i.test(html||'')){
-    let t8 = extractContent8book(html);
-    if(t8 && t8.trim().length>500){
-      log('extractContent 8book strategy=8book-content len='+t8.length);
-      return t8;
-    }
-    log('extractContent 8book fallback to generic, t8 len='+(t8?t8.length:0));
-  }
-  let h = stripAdContainers(html || '');
+  let h = html || '';
   h = h.replace(/<(header|nav|footer|aside)[\s\S]*?<\/\1>/gi, '');
   let inner = extractDivBalanced(h, 'content') || extractDivBalanced(h, 'BookText') || extractDivBalanced(h, 'chaptercontent') || extractDivBalanced(h, 'book_con');
   let txtA = inner ? stripTags(inner) : '';
@@ -154,7 +96,7 @@ function extractToc(html, baseUrl){
   let byPage = [];
   for(let x of all){
     let t = x.title.replace(/\s/g,'');
-    if(/^第\d+[頁页]$/.test(t) || /^第[一二三四五六七八九十百千\d]+章/.test(t) || /^第\d+章/.test(t)){
+    if(/^第\d+[頁页]$/.test(t)){
       try{ byPage.push({title: x.title, url: new URL(x.href, baseUrl).href, n: parseInt(t.match(/\d+/)[0],10)}); }catch(e){}
     }
   }
@@ -201,26 +143,6 @@ function findNextPage(html, baseUrl){
   return null;
 }
 
-function isBinaccountJunk(html, title){
-  // binaccount 現在只剩稅務文章，根本不是小說
-  let t = (html||'');
-  if(/稅務行事曆|國稅及地方稅|證券商及期貨商|營業稅|娛樂稅/.test(t) && !t.includes(title||'農家')) return true;
-  if(/binaccount/.test(t) && t.length<5000) return true;
-  return false;
-}
-function try8bookAltUrl(url){
-  // finance.binaccount.com/read/311285/?16946327 -> 試 8book 自己的章節頁
-  // 8book 章節常見格式：/novelbooks/311285/1.html / /read/311285/1 / /chapter/311285/1
-  let m = url.match(/read\/(\d+)\/?\?(\d+)/) || url.match(/read\/(\d+)\/(\d+)/);
-  if(!m) return [];
-  let bookId = m[1], chapId = m[2];
-  return [
-    `https://www.8book.com/novelbooks/${bookId}/${chapId}.html`,
-    `https://www.8book.com/read/${bookId}/${chapId}.html`,
-    `https://www.8book.com/novelbooks/${bookId}/`,
-    `https://www.8book.com/book/${bookId}/${chapId}.html`,
-  ];
-}
 async function fetchText(url){
   log('fetch', url);
   for(let attempt=0; attempt<3; attempt++){
@@ -326,23 +248,3 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
   })();
   return true;
 });
-
-
-// V1.39: 後台不再推自動，自動由 content script 用 extractDomChapter 推
-
-// V1.43 ttkan helper (background)
-function extractContentTtkan2(html){
-  let adRe = /天天看小說|ttkan|上一章|下一章|目錄|收藏|加入書架|廣告|推薦/i;
-  let paras = [];
-  let pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
-  let m;
-  while((m = pRe.exec(html)) !== null){
-    let raw = m[1]||'';
-    if(/<a[^>]*>/i.test(raw)) continue;
-    let t = stripTags(raw).trim();
-    if(t.length<10) continue;
-    if(adRe.test(t)) continue;
-    paras.push(t);
-  }
-  return paras;
-}

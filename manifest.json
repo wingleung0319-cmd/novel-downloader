@@ -1,14 +1,13 @@
 {
   "manifest_version": 3,
   "name": "網頁小說下載器 - Novel Downloader",
-  "version": "1.4.4",
+  "version": "1.1.7",
   "description": "擷取網頁小說正文，自動清洗廣告，支援簡繁轉換，匯出 TXT。",
   "permissions": [
     "activeTab",
     "storage",
     "downloads",
-    "scripting",
-    "tabs"
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"
